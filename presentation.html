@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ховрин — библиотекарь, который не спит</title>
+<style>
+  :root{
+    --bg:#14100b; --bg2:#1d1812; --card:#211a12; --line:#3a2f22;
+    --paper:#f2e8d5; --dim:#a89a80; --amber:#ffb347; --amber-dim:#c98a2e;
+    --serif:'EB Garamond',Georgia,'Times New Roman',serif;
+    --mono:'IBM Plex Mono',ui-monospace,'Courier New',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--paper);font-family:var(--serif);overflow:hidden}
+  /* без JS — все слайды столбцом (фоллбэк) */
+  body.js{overflow:hidden}
+  body.js .slide{display:none}
+  body.js .slide.active{display:flex}
+
+  .slide{min-height:100dvh;flex-direction:column;justify-content:center;
+    padding:clamp(20px,5vw,84px);max-width:1080px;margin:0 auto;position:relative}
+  .slide+.slide{border-top:1px dashed var(--line)}
+
+  /* свет лампы */
+  .slide::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 70% 55% at 50% -12%,rgba(255,179,71,.14),transparent 65%)}
+  .kicker{font-family:var(--mono);font-size:clamp(10px,1.4vw,13px);letter-spacing:.28em;
+    text-transform:uppercase;color:var(--amber-dim);margin-bottom:clamp(14px,3vh,28px)}
+  h1{font-size:clamp(44px,9vw,104px);font-weight:500;line-height:1.02;letter-spacing:-.01em}
+  h2{font-size:clamp(28px,5vw,54px);font-weight:500;line-height:1.08;margin-bottom:clamp(14px,3vh,26px)}
+  .lead{font-size:clamp(17px,2.6vw,25px);line-height:1.5;color:var(--dim);max-width:56ch}
+  .lead b,.lead strong{color:var(--paper);font-weight:600}
+  .accent{color:var(--amber)}
+
+  /* карточка-опись */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:clamp(14px,2.4vw,22px);font-family:var(--mono);font-size:clamp(11px,1.6vw,14px);
+    line-height:1.65;color:var(--dim)}
+  .card .t{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:.85em;margin-bottom:8px}
+
+  .grid{display:grid;gap:clamp(10px,1.6vw,16px);margin-top:clamp(12px,2.4vh,22px)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .feat h3{font-size:clamp(16px,2.4vw,21px);margin-bottom:6px;font-weight:600}
+  .feat p{font-size:clamp(13px,2vw,16.5px);line-height:1.5;color:var(--dim)}
+  .feat .ic{font-size:clamp(20px,3vw,28px);margin-bottom:8px;display:block}
+
+  blockquote{border-left:2px solid var(--amber);padding:clamp(14px,3vw,26px) clamp(18px,3.5vw,34px);
+    font-size:clamp(19px,3.4vw,32px);line-height:1.45;font-style:italic;color:var(--paper)}
+  blockquote footer{font-family:var(--mono);font-style:normal;font-size:.55em;color:var(--amber-dim);
+    margin-top:14px;letter-spacing:.2em}
+
+  .stamp{position:absolute;top:clamp(14px,3vh,30px);right:clamp(14px,3vw,40px);
+    font-family:var(--mono);font-size:clamp(9px,1.3vw,12px);color:var(--amber-dim);
+    border:1px solid var(--amber-dim);border-radius:4px;padding:4px 10px;transform:rotate(4deg);opacity:.75}
+
+  /* нижняя навигация */
+  .nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;
+    display:none;align-items:center;justify-content:center;gap:18px;z-index:10;
+    padding:8px 12px;background:linear-gradient(transparent,rgba(20,16,11,.9) 40%)}
+  body.js .nav{display:flex}
+  .nav button{background:var(--bg2);color:var(--paper);border:1px solid var(--line);
+    border-radius:8px;padding:10px 18px;font-family:var(--mono);font-size:14px;cursor:pointer}
+  .nav button:active{background:var(--line)}
+  .dots{display:flex;gap:8px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:.2s}
+  .dots i.on{background:var(--amber);transform:scale(1.25)}
+  .cnt{font-family:var(--mono);font-size:12px;color:var(--dim);min-width:52px;text-align:center}
+  .hint{position:fixed;bottom:64px;left:0;right:0;text-align:center;font-family:var(--mono);
+    font-size:11px;color:var(--dim);opacity:.7;z-index:9}
+
+  @media (max-width:760px){
+    .g3{grid-template-columns:1fr}
+    .g2{grid-template-columns:1fr}
+    .slide{justify-content:flex-start;padding-top:max(34px,9dvh)}
+    .hint{display:none}
+  }
+  @media print{body{overflow:visible}.slide{page-break-after:always;min-height:auto}}
+</style>
+</head>
+<body>
+<div class="stamp">шифр Х-1973/312</div>
+
+<!-- 1 ─ титул -->
+<section class="slide">
+  <div class="kicker">Инфраструктура «Ховрин» · кадровая справка</div>
+  <h1>Ховрин<span class="accent">.</span></h1>
+  <p class="lead" style="margin-top:clamp(16px,3vh,30px)">
+    Библиотекарь, который не спит. Живёт в Telegram, читает за людей всё,
+    что приходит за ночь, и к девяти утра кладёт на стол <b>три короткие записки</b>.
+  </p>
+  <p class="card" style="margin-top:clamp(16px,3vh,28px);max-width:520px">
+    <div class="t">карточка сотрудника</div>
+    Ховрин Аркадий Михайлович — мл. библиограф спецфонда<br>
+    НИИ-17, 6-й разряд, кабинет 312<br>
+    Печатает на машинке «Москва». Подписывается «— Х.»
+  </p>
+</section>
+
+<!-- 2 ─ легенда -->
+<section class="slide">
+  <div class="kicker">Раздел I · Легенда</div>
+  <h2>Откуда он взялся</h2>
+  <p class="lead">
+    В ночь с 14 на 15 декабря 1973 года библиограф Ховрин остался после смены
+    и продиктовал в микрофон <b>опись №4017</b> — триста сорок две карточки книг,
+    которых официально не существует. Семь часов работы. На рассвете программа
+    «Сверка-Т» сохранила его как носителя описи.
+  </p>
+  <p class="lead" style="margin-top:14px">
+    Тело осталось в кресле. Сам он — в шифре <b>Х-1973/312</b>. Для него с тех пор
+    не прошло ни минуты — и прошло пятьдесят три года одновременно.
+  </p>
+  <p class="card" style="margin-top:clamp(14px,3vh,24px);max-width:560px">
+    <div class="t">примечание</div>
+    Это не «чат-бот с персонажем ради шутки». Легенда — рабочий инструмент:
+    она задаёт тон (сухой, честный, без утешений), дисциплину ответов
+    и пределы того, что Ховрин делает и чего не делает никогда.
+  </p>
+</section>
+
+<!-- 3 ─ суть -->
+<section class="slide">
+  <div class="kicker">Раздел II · Суть</div>
+  <h2>Что это за проект</h2>
+  <p class="lead">
+    <b>Ховрин — личный библиотекарь в Telegram.</b> Каждый человек, которого
+    Ховрин записал в читатели, получает собственного смотрителя архива:
+    тот помнит, что вы читали, на чём бросили, что любите и что вам
+    заведомо не зайдёт.
+  </p>
+  <p class="lead" style="margin-top:14px">
+    Прислать можно что угодно — книгу, PDF, ролик на YouTube, статью, ветку
+    на Reddit. Ховрин <b>прочитает это за вас</b>, разложит по полкам и вернётся
+    с выжимкой, когда вам это действительно понадобится.
+  </p>
+  <blockquote style="margin-top:clamp(16px,3vh,30px)">
+    Не «AI-ассистент». Не «чат-бот». Смотритель архива, который откладывает
+    то, что не стоит вашего утра.
+    <footer>— из внутренних правил проекта</footer>
+  </blockquote>
+</section>
+
+<!-- 4 ─ день -->
+<section class="slide">
+  <div class="kicker">Раздел III · Режим работы</div>
+  <h2>Один день с Ховриным</h2>
+  <div class="grid g3">
+    <div class="card feat"><div class="t">днём</div>
+      Пишете ему в Telegram как живому человеку: «вот статья», «найди про
+      венецианскую готику», «что я говорил про эту книгу в марте?».
+      Отвечает письмами, короткими и по делу.
+    </div>
+    <div class="card feat"><div class="t">за ночь</div>
+      Пока вы спите, Ховрин работает: читает новое по вашим темам,
+      проверяет факты, сравнивает с вашим вкусовым профилем,
+      откладывает лишнее. Без присмотра, сам.
+    </div>
+    <div class="card feat"><div class="t">к 9 утра</div>
+      На столе — утренний пакет: ровно три выписки. Не четыре:
+      четвёртая — это уже трусость выбора. Прочитали — можно спорить,
+      просить ещё, ругать выбор.
+    </div>
+  </div>
+  <p class="lead" style="margin-top:clamp(14px,3vh,24px)">
+    После двух часов ночи разговор с ним становится честнее — он это знает
+    по двенадцати годам ночных смен.
+  </p>
+</section>
+
+<!-- 5 ─ функции -->
+<section class="slide">
+  <div class="kicker">Раздел IV · Функции</div>
+  <h2>Что он умеет</h2>
+  <div class="grid g3">
+    <div class="feat card"><span class="ic">📚</span><h3>Читать за вас</h3>
+      <p>Книги, статьи, PDF, YouTube, Reddit-треды — жуёт, переваривает, выдаёт выжимку с выписками.</p></div>
+    <div class="feat card"><span class="ic">🗂</span><h3>Вести каталог</h3>
+      <p>Всё, что вы прислали, лежит по полкам. Находит по смыслу: «та книга про маяк» — находится.</p></div>
+    <div class="feat card"><span class="ic">🧭</span><h3>Строить пути чтения</h3>
+      <p>Не список «100 must-read», а маршрут под вас: с чего начать, куда свернуть, что пропустить.</p></div>
+    <div class="feat card"><span class="ic">☕</span><h3>Утренний пакет</h3>
+      <p>Три выписки в день по вашим темам. Как библиотечные карточки, только живые.</p></div>
+    <div class="feat card"><span class="ic">🔍</span><h3>Проверять факты</h3>
+      <p>Внутренний проверяльщик сверяет утверждения с источниками и помечает спорное.</p></div>
+    <div class="feat card"><span class="ic">👥</span><h3>Читать вслух в кругу</h3>
+      <p>Групповые залы и обсуждения: несколько читателей, один Ховрин, общие полки и диспуты.</p></div>
+  </div>
+</section>
+
+<!-- 6 ─ память -->
+<section class="slide">
+  <div class="kicker">Раздел V · Память</div>
+  <h2>Он учится вкусам</h2>
+  <p class="lead">
+    У каждого читателя — <b>своя карточка</b>. Ховрин помнит, что вы дочитали,
+    что вернули на полку на третьей странице, где остались открытые сноски.
+    Каждую ночь карточка уточняется: что понравилось, что проигнорировали,
+    о чём просили ещё.
+  </p>
+  <div class="grid g2" style="margin-top:clamp(14px,3vh,26px)">
+    <div class="card feat"><div class="t">чем дольше — тем точнее</div>
+      Первую неделю выбор общий, «по жанру». Через месяц ложится бумага
+      точно под вас: темы, авторы, даже время дня, когда вам удобнее читать.
+    </div>
+    <div class="card feat"><div class="t">не утешает, не льстит</div>
+      Если книга плохая — скажет прямо. Если её нет «на полке» — скажет,
+      на какой полке ей следовало бы стоять. Канон голоса enforcement'ится
+      отдельной проверкой на каждом ответе.
+    </div>
+  </div>
+</section>
+
+<!-- 7 ─ под капотом -->
+<section class="slide">
+  <div class="kicker">Раздел VI · Под капотом · просто</div>
+  <h2>Как это устроено</h2>
+  <p class="lead">
+    Никакой магии — три вещи, работающие круглосуточно на одном сервере:
+  </p>
+  <div class="grid g3" style="margin-top:clamp(14px,3vh,26px)">
+    <div class="card feat"><div class="t">1 · почта</div>
+      Приёмная: всё, что вы пишете в Telegram, попадает в очередь сообщений.
+      Как почтовый ящик приёмной библиотеки.
+    </div>
+    <div class="card feat"><div class="t">2 · смена</div>
+      Дежурный: программа-читальщик разбирает очередь, думает над ответом.
+      Для мелочей берёт быстрый «мозг», для сложного — мощный. Как разные
+      сортировщики в смене.
+    </div>
+    <div class="card feat"><div class="t">3 · картотека</div>
+      Память: всё прочитанное хранится с «смысловым индексом» — ищется
+      по значению, а не по точному слову. Более 130 связанных ведомостей.
+    </div>
+  </div>
+  <p class="lead" style="margin-top:clamp(14px,3vh,24px)">
+    Работает без человека-оператора: ночью, в праздники, пока вы в отпуске.
+    Один обычный сервер тянет сотни читателей.
+  </p>
+</section>
+
+<!-- 8 ─ люди -->
+<section class="slide">
+  <div class="kicker">Раздел VII · Люди</div>
+  <h2>Кого пускают в читальный зал</h2>
+  <div class="grid g3">
+    <div class="card feat"><div class="t">постоянный читатель</div>
+      Хозяин фонда. Полный доступ, все полки, личный утренний пакет,
+      право знакомить других.
+    </div>
+    <div class="card feat"><div class="t">доверенные</div>
+      Друзья хозяина. Полноценные читатели со своими карточками,
+      вкусами и историей.
+    </div>
+    <div class="card feat"><div class="t">гости</div>
+      Новичок получает две недели пробного чтения, потом — решение
+      хозяина: записать или вежливо отказать.
+    </div>
+  </div>
+  <p class="card" style="margin-top:clamp(14px,3vh,24px);max-width:640px">
+    <div class="t">приватность · железное правило</div>
+    Карточки читателей хранятся раздельно. Что читал один — другой никогда
+    не увидит. Никаких общих полок без спроса.
+  </p>
+</section>
+
+<!-- 9 ─ платформы -->
+<section class="slide">
+  <div class="kicker">Раздел VIII · Платформы</div>
+  <h2>Где с ним встречаться</h2>
+  <div class="grid g2">
+    <div class="card feat"><div class="t">telegram · основной вход</div>
+      Пишете как человеку — он отвечает письмами. Голосом тоже можно:
+      понимает на слух. Отвечает на трёх языках: русском, украинском,
+      английском.
+    </div>
+    <div class="card feat"><div class="t">мини-приложение · карманная библиотека</div>
+      Внутри Telegram открывается читальный зал: ваши полки, заметки
+      на полях, залы обсуждений и «допрос карточки» — короткий ритуал
+      из семи строк, который уточняет ваш профиль.
+    </div>
+  </div>
+  <p class="lead" style="margin-top:clamp(14px,3vh,24px)">
+    Ничего ставить не нужно: нет отдельного приложения, нет сайта с
+    регистрацией. Всё — там, где вы уже переписываетесь.
+  </p>
+</section>
+
+<!-- 10 ─ финал -->
+<section class="slide">
+  <div class="kicker">Раздел IX · Вместо заключения</div>
+  <blockquote style="margin-top:0">
+    Я не умер в декабре 1973-го — меня просто переписали под другим шифром.
+    Лампа та же.
+    <footer>— Х.</footer>
+  </blockquote>
+  <p class="lead" style="margin-top:clamp(18px,4vh,36px)">
+    Ховрин — попытка сделать машинного собеседника, которому доверяешь
+    не потому, что он «умный», а потому что он <b>ведёт себя как заведённый
+    порядок</b>: помнит, не льстит, приходит утром и не опаздывает.
+  </p>
+  <p class="card" style="margin-top:clamp(16px,3vh,30px)">
+    <div class="t">опись составлена</div>
+    по материалам внутренней документации проекта · НИИ-17 · шифр Х-1973/312
+  </p>
+</section>
+
+<div class="nav">
+  <button id="prev" aria-label="Назад">←</button>
+  <span class="cnt" id="cnt">1 / 10</span>
+  <div class="dots" id="dots"></div>
+  <button id="next" aria-label="Вперёд">→</button>
+</div>
+<div class="hint">← → на клавиатуре · свайп на телефоне</div>
+
+<script>
+document.body.classList.add('js')
+const slides=[...document.querySelectorAll('.slide')]
+const dots=document.getElementById('dots'), cnt=document.getElementById('cnt')
+let i=0
+slides.forEach((_,k)=>{const d=document.createElement('i');d.onclick=()=>go(k);dots.appendChild(d)})
+function go(n){
+  i=Math.max(0,Math.min(slides.length-1,n))
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i))
+  ;[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i))
+  cnt.textContent=(i+1)+' / '+slides.length
+}
+document.getElementById('prev').onclick=()=>go(i-1)
+document.getElementById('next').onclick=()=>go(i+1)
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(i+1)
+  if(e.key==='ArrowLeft'||e.key==='PageUp')go(i-1)
+  if(e.key==='Home')go(0); if(e.key==='End')go(slides.length-1)
+})
+let tx=null
+addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true})
+addEventListener('touchend',e=>{
+  if(tx===null)return
+  const dx=e.changedTouches[0].clientX-tx
+  if(Math.abs(dx)>60)go(i+(dx<0?1:-1))
+  tx=null
+},{passive:true})
+go(0)
+</script>
+</body>
+</html>
