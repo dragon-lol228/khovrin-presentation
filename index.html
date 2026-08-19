@@ -15,7 +15,6 @@
   html,body{height:100%}
   body{background:var(--bg);color:var(--paper);font-family:var(--serif);overflow:hidden}
   /* без JS — все слайды столбцом (фоллбэк) */
-  body.js{overflow:hidden}
   body.js .slide{display:none}
   body.js .slide.active{display:flex}
 
@@ -72,7 +71,10 @@
     font-size:11px;color:var(--dim);opacity:.7;z-index:9}
 
   @media (max-width:760px){
-    body{overflow-y:auto;overflow-x:hidden}
+    /* скролл на мобиле: та же специфичность, что у базового body{overflow:hidden},
+       но объявлено позже → побеждает. iOS: html/body не фиксируем в 100%. */
+    html{height:auto}
+    body,body.js{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     .g3{grid-template-columns:1fr}
     .g2{grid-template-columns:1fr}
     /* высокий контент скроллится внутри активного слайда */
